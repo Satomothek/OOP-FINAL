@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>VBook - Customer Login</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .login-screen { width: 100%; height: 100vh; display: flex; align-items: center; justify-content: center; }
+    .login-card { width: 420px; background: #fff; border-radius: 14px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15); padding: 40px; text-align: center; }
+    .login-icon { font-size: 48px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); width: 80px; height: 80px; display: inline-flex; align-items: center; justify-content: center; border-radius: 16px; margin-bottom: 20px; }
+    .login-title { margin: 0; font-size: 28px; font-weight: 700; color: #222; }
+    .login-sub { margin: 8px 0 24px; color: #666; font-size: 15px; }
+    .login-form { display: flex; flex-direction: column; gap: 12px; }
+    .login-input { padding: 14px 16px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; transition: all 0.2s; }
+    .login-input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1); }
+    .login-submit { padding: 14px 16px; font-size: 16px; font-weight: 600; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; cursor: pointer; transition: all 0.2s; }
+    .login-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3); }
+    .login-submit:active { transform: translateY(0); }
+    .login-foot { margin-top: 16px; color: #999; font-size: 13px; }
+    .login-msg { margin-top: 12px; padding: 10px; border-radius: 6px; font-size: 14px; display: none; }
+    .login-msg.error { background: #fee; color: #c33; display: block; }
+    .login-back { margin-top: 12px; }
+    .login-back a { color: #667eea; text-decoration: none; font-size: 14px; }
+    .login-back a:hover { text-decoration: underline; }
+    @media (max-width: 480px) { .login-card { width: 92%; padding: 24px; } .login-icon { width: 64px; height: 64px; font-size: 32px; } .login-title { font-size: 24px; } }
+  </style>
+</head>
+<body>
+  <div class="login-screen">
+    <div class="login-card">
+      <div class="login-icon">👤</div>
+      <h1 class="login-title">Customer</h1>
+      <p class="login-sub">Login untuk Pesan Kendaraan</p>
+      <form id="login-form" class="login-form">
+        <input id="login-username" type="text" required placeholder="Nama Anda" class="login-input" autocomplete="name" />
+        <button type="submit" class="login-submit">Masuk</button>
+      </form>
+      <div id="login-msg" class="login-msg"></div>
+      <div class="login-foot">Daftarkan nama Anda untuk melanjutkan</div>
+      <div class="login-back"><a href="/role-select.html">← Kembali ke Pilihan Role</a></div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = 'http://localhost:8000';
+    const loginForm = document.getElementById('login-form');
+    const loginUsername = document.getElementById('login-username');
+    const loginMsg = document.getElementById('login-msg');
+
+    // Check if already authenticated
+    (async () => {
+      try {
+        const me = await fetch(API_BASE + '/api/me', { credentials: 'include' });
+        if (me.ok) {
+          const d = await me.json();
+          if (d && d.authenticated) {
+            // Already logged in, redirect to main app
+            window.location.href = '/index.html';
+          }
+        }
+      } catch (e) {
+        console.warn('Auth check failed', e);
+      }
+    })();
+
+    // Handle login form (Customer login - name only)
+    if (loginForm) {
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = loginUsername.value.trim();
+        if (!username) return;
+
+        try {
+          loginMsg.className = 'login-msg';
+          loginMsg.textContent = 'Sedang masuk...';
+          loginMsg.style.display = 'block';
+
+          const res = await fetch(API_BASE + '/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ username, password: '', role: 'customer' })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.reason || 'Login failed');
+
+          // Login successful, redirect to main app
+          window.location.href = '/index.html';
+        } catch (err) {
+          loginMsg.className = 'login-msg error';
+          loginMsg.textContent = 'Login gagal: ' + err.message;
+        }
+      });
+    }
+  </script>
+</body>
+</html>
